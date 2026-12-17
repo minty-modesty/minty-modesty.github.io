@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Turn up to five PNG icons into printable nonograms. Check which puzzles solve with row and column clues, edit cells, then print worksheets with separate answers. Runs locally.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Printable Nonogram Maker — Test a set of PNG icons | Minty Modesty</title>
+<link rel="canonical" href="https://minty-modesty.github.io/nonogram-maker/">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ed;color:#192f30;font:16px/1.5 system-ui,sans-serif}main{width:min(1080px,92%);margin:auto}header,.row,.tabs,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:24px 0;border-bottom:1px solid #cad1c6;font-weight:700}header small{font-weight:500}a{color:#075f55;text-underline-offset:3px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}.mark{display:grid;grid-template-columns:repeat(3,8px);gap:2px}.mark i{height:8px;background:#08725f}.mark i:nth-child(3),.mark i:nth-child(8){background:#ef9c51}.mark i:nth-child(2),.mark i:nth-child(7){visibility:hidden}
+h1{font:normal clamp(38px,5.3vw,64px)/1.08 Georgia,serif;margin:32px 0 9px;letter-spacing:-.04em}p{margin:0 0 16px}h2{font-size:17px;margin:0 0 12px}small,.fine{color:#445e5a;font-size:14px}.layout{display:grid;grid-template-columns:35% 1fr;gap:24px;margin:25px 0}aside,article{min-width:0;border:1px solid #d4dbd1;border-radius:18px;padding:22px;background:#fffefa}
+button,select{font:inherit;font-size:14px;font-weight:620;color:inherit;cursor:pointer;background:#fffefa;border:1px solid #bacbc5;border-radius:9px;padding:9px 13px}
+button:hover,button[aria-pressed=true]{background:#e2f3ec;border-color:#08725f}button:focus-visible,select:focus-visible{outline:3px solid #e58c34;outline-offset:2px}button:disabled{opacity:.48;cursor:not-allowed}
+.primary{background:#076354;border-color:#076354;color:#fff;width:100%;padding:13px;font-size:16px}button.primary:hover{background:#064c43}
+#pick{width:100%;border:dashed 1px #48867b;color:#075f55;background:#eff9f3;padding:15px;margin-bottom:8px}#pick:hover{background:#dcf2e6}
+#queue{display:grid;gap:7px;margin:16px 0}#queue button{display:flex;gap:12px;width:100%;text-align:left;align-items:center;padding:10px;min-width:0}#queue span{display:block;overflow-wrap:anywhere;min-width:0;flex:1}
+#queue small{display:block;font-weight:450;font-size:13px}.thumb{width:40px;flex:none}.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}hr{border:0;border-top:1px solid #d5ddd4;margin:20px 0}
+#stage{max-width:488px;margin:6px auto}svg{display:block;width:100%;height:auto}#stage.editable svg{cursor:crosshair}#note{font-size:14px;background:#e5f4ea;border-radius:10px;padding:12px 14px}#note.warn{background:#ffedd8}
+#msg{font-size:14px;color:#923911;overflow-wrap:anywhere}.row h2{margin:0}footer{margin:25px 0 46px;font-size:14px;max-width:820px}summary{cursor:pointer;font-weight:650;margin-bottom:8px}#paper{display:none}
+@media(max-width:760px){.layout{display:flex;flex-direction:column;gap:12px}article,aside{padding:14px}h1{margin-top:22px}header{padding:15px 0}#queue{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.thumb{width:28px}#queue button{gap:7px;padding:6px}#print{margin-top:6px}}
+@page{margin:15mm}
+@media print{body{background:white;color:#111}main{display:none}#paper{display:block}.sheet{break-after:page;break-inside:avoid}.sheet:last-child{break-after:auto}.sheet svg{max-width:165mm;margin:10mm auto}.sheet h2{font:26px Georgia,serif}.sheet p{font-size:12pt}.sheet svg text{fill:black}}
+</style></head>
+<body><main>
+<header><a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Minty Modesty</a><small>Local processing · No account</small></header>
+<h1>Printable nonogram maker</h1>
+<p>Try your icons as picture puzzles. Check the logic, tidy up a silhouette and print a set with answers.</p>
+<div class="layout"><aside>
+<h2>Choose your pictures</h2>
+<button id="pick">＋ Choose up to 5 PNGs</button><input hidden id="files" type="file" accept="image/png" multiple>
+<p class="fine">Dark shapes on white or transparent backgrounds. Up to 8 MB and 8 megapixels each. A new batch replaces the current set.</p>
+<div id="queue"></div>
+<div id="msg" role="alert"></div>
+<div class="row"><button id="sample">Load examples</button><button id="clear">Clear all</button></div>
+<hr>
+<h2>Print a set</h2>
+<p id="count" class="fine"></p><button class="primary" id="print">Print / Save PDF</button>
+<small>Ready puzzles first, then matching answers. Choose “Save as PDF” in the print dialog. Turn off browser headers and footers.</small>
+</aside>
+<article><div class="row"><h2 id="pic">Picture</h2><div class="tabs"><button id="art">Picture</button><button id="blank">Puzzle</button></div></div>
+<div id="stage"></div>
+<div class="tools"><label for="size">Grid</label><select id="size"><option value="10">10 × 10</option><option value="15" selected>15 × 15</option><option value="20">20 × 20</option></select>
+<button id="undo">Undo</button><button id="reset">Reset picture</button></div>
+<p class="fine" id="tip">Click a picture cell to change it. Switching grid size rebuilds this picture from its original.</p>
+<div id="note" role="status"></div>
+</article></div>
+<footer>
+<details><summary>What does the check prove?</summary>
+<p>For each row or column, the checker lists every pattern matching its clues and known cells. It marks only cells shared by all remaining patterns and repeats until nothing changes. “Ready” means this process reproduced the whole picture. A stall means this method ran out of deductions. A different method may still solve it. <a href="/nonogram-no-guess-check/">See a worked example.</a></p>
+<p>The grid is a simplified version of your image. Inspect it before printing. Matching grids are printed once. Only use artwork you have permission to use. No pictures leave your browser. Closing or reloading clears your edits.</p></details>
+<p>Making a longer book? The <a href="https://payhip.com/b/enbgi" rel="noreferrer">desktop Python toolkit</a> processes folders and lays out book interiors offline. It uses a different image conversion process, so grids can differ.</p>
+</footer></main><div id="paper"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), maxFiles=5;
+function clues(line){
+  return (line.join('').match(/1+/g)||[]).map(x=>x.length);
+}
+function transpose(rows){return rows[0].map((_,j)=>rows.map(r=>r[j]))}
+function options(n,blocks){
+  const out=[];
+  function add(j,start,mask){
+    if(j===blocks.length){out.push(mask);return}
+    const need=blocks.slice(j).reduce((a,b)=>a+b,0)+blocks.length-j-1;
+    for(let i=start;i<=n-need;i++)add(j+1,i+blocks[j]+1,mask|(((1<<blocks[j])-1)<<i));
+  }
+  add(0,0,0);return out;
+}
+function analyze(grid){
+  const n=grid.length,full=(1<<n)-1;
+  const lines=grid.concat(transpose(grid)).map(line=>options(n,clues(line)));
+  const result=Array(n*n).fill(-1);
+  let changes;
+  do{
+    changes=0;
+    lines.forEach((patterns,k)=>{
+      const pos=i=>k<n?k*n+i:i*n+k-n;
+      let filled=0,empty=0;
+      for(let i=0;i<n;i++){
+        if(result[pos(i)]===1)filled|=1<<i;
+        if(result[pos(i)]===0)empty|=1<<i;
+      }
+      const keep=lines[k]=patterns.filter(m=>(m&filled)===filled && !(m&empty));
+      if(!keep.length)throw Error('Invalid clue pattern');
+      let both=full,any=0;
+      for(const x of keep){both&=x;any|=x}
+      for(let i=0;i<n;i++){
+        const bit=1<<i;
+        if(result[pos(i)]<0 && ((both&bit)||!(any&bit))){
+          result[pos(i)]=both&bit?1:0; changes++;
+        }
+      }
+    });
+  }while(changes);
+  if(result.some((v,i)=>v!==-1 && v!==grid[Math.floor(i/n)][i%n]))throw Error('Solution mismatch');
+  return result.filter(x=>x!==-1).length;
+}
+function svg(grid,answers,thumb=false){
+  const n=grid.length,rows=grid.map(clues),cols=transpose(grid).map(clues);
+  const pad=thumb?0:1+Math.max(...rows.concat(cols).map(c=>c.length));
+  let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(-pad-.1)+' '+(-pad-.1)+' '+(n+pad+.2)+' '+(n+pad+.2)+'" font-family="system-ui,sans-serif" font-size=".62" font-weight="550" text-anchor="middle" fill="#183b3a">';
+  const text=(x,y,c)=>'<text x="'+x+'" y="'+(y+.21)+'">'+c+'</text>';
+  for(let i=0;i<n;i++){
+    if(!thumb){
+      const r=rows[i].length?rows[i]:[0], c=cols[i].length?cols[i]:[0];
+      r.forEach((v,j)=>s+=text(j-r.length+.5,i+.5,v));
+      c.forEach((v,j)=>s+=text(i+.5,j-c.length+.5,v));
+    }
+    for(let j=0;j<n;j++)if(answers&&grid[i][j])s+='<rect x="'+j+'" y="'+i+'" width="1" height="1"/>';
+  }
+  if(!thumb)for(let i=0;i<=n;i++)s+='<path fill="none" d="M0 '+i+'h'+n+' M'+i+' 0v'+n+'" stroke="'+(i%5?'#879c9c':'#152b30')+'" stroke-width="'+(i%5?.024:.067)+'"/>';
+  return s+'</svg>';
+}
+function raster(source,n){
+  const c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,n,n);
+  const scale=n/Math.max(source.width,source.height),w=source.width*scale,h=source.height*scale;
+  g.imageSmoothingQuality='high';g.drawImage(source,(n-w)/2,(n-h)/2,w,h);
+  const a=g.getImageData(0,0,n,n).data;
+  return Array.from({length:n},(_,y)=>Array.from({length:n},(_,x)=>{
+    const j=(y*n+x)*4;return +(a[j]*.299+a[j+1]*.587+a[j+2]*.114<151);
+  }));
+}
+let batch=[],idx=0,answer=true,epoch=0;
+function item(name,src,n=15){return {name,src,grid:raster(src,n),history:[]}}
+function dispose(){epoch++;for(const t of batch)t.src.close?.();batch=[];idx=0;answer=true;$('msg').textContent=''}
+function sample(){
+  dispose();
+  for(const [name,rows] of [['Heart',['01100110','11111111','11111111','11111111','01111110','00111100','00011000','00000000']],['Rocket',['00011000','00111100','00111100','01111110','01111110','11111111','11011011','00011000']]]){
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=80;
+    const g=canvas.getContext('2d');
+    rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(+c)g.fillRect(x*10,y*10,10,10)}));
+    batch.push(item(name+' · example',canvas));
+  }
+  render();
+}
+function render(){
+  const ready=[],seen=new Set();$('queue').replaceChildren();
+  batch.forEach((t,i)=>{
+    const key=t.grid.flat().join(''),n=t.grid.length;
+    t.known=analyze(t.grid);
+    t.status=!key.includes('1')||!key.includes('0')?'No contrast':seen.has(key)?'Duplicate':t.known<n*n?'Stalled':'Ready';
+    if(t.status==='Ready'){ready.push(t);seen.add(key)}
+    const b=document.createElement('button');b.setAttribute('aria-pressed',String(i===idx));
+    b.innerHTML='<div class="thumb">'+svg(t.grid,true,true)+'</div><span></span>';
+    const label=b.querySelector('span');label.textContent=t.name;
+    const sub=document.createElement('small');sub.textContent=t.status+' · '+n+' × '+n;label.append(sub);
+    b.onclick=()=>{idx=i;answer=true;render()};$('queue').append(b);
+  });
+  $('count').textContent=ready.length+' of '+batch.length+' ready · '+ready.length*2+' pages';
+  $('print').disabled=!ready.length;
+  $('paper').innerHTML=[false,true].map(key=>ready.map((t,i)=>'<section class="sheet"><h2>'+(key?'Answer ':'Puzzle ')+(i+1)+'</h2><p>'+(key?'Compare the filled squares with your solution.':'Each number is a run of filled squares. Leave at least one empty square between runs. A zero means the line is empty.')+'</p>'+svg(t.grid,key)+'</section>').join('')).join('');
+  const t=batch[idx];
+  for(const id of ['art','blank','size','reset','undo'])$(id).disabled=!t;
+  $('pic').textContent=t?'Picture '+(idx+1):'No pictures';
+  $('art').setAttribute('aria-pressed',String(answer));$('blank').setAttribute('aria-pressed',String(!answer));
+  $('stage').innerHTML=t?svg(t.grid,answer):'';
+  $('stage').className=answer?'editable':'';
+  $('note').className=t&&t.status!=='Ready'?'warn':'';
+  $('tip').hidden=!t||!answer;
+  if(!t){$('note').textContent='Choose PNGs or load the examples.';return}
+  const n=t.grid.length;
+  $('size').value=String(n);$('undo').disabled=!t.history.length;
+  $('note').textContent={
+    Ready:'Ready · All '+n*n+' cells follow from the row and column clues. Check the silhouette before printing.',
+    Stalled:'Stalled · '+(n*n-t.known)+' cells remain undecided. Try editing a cell or changing grid size. This picture is excluded from print.',
+    Duplicate:'A matching picture is already in this set. This duplicate is excluded from print.',
+    'No contrast':'No contrast. Try a simpler dark shape on white. This picture is excluded from print.'
+  }[t.status];
+}
+$('stage').onclick=e=>{
+  const s=$('stage').querySelector('svg'),t=batch[idx];if(!s||!answer)return;
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());
+  const x=Math.floor(p.x),y=Math.floor(p.y);if(t.grid[y]?.[x]===undefined)return;
+  if(t.history.length>=100)t.history.shift();
+  t.history.push([x,y]);t.grid[y][x]^=1;render();
+};
+$('undo').onclick=()=>{const t=batch[idx],[x,y]=t.history.pop();t.grid[y][x]^=1;render()};
+function rebuild(){const t=batch[idx];batch[idx]=item(t.name,t.src,+$('size').value);answer=true;render()}
+$('reset').onclick=rebuild;$('size').onchange=rebuild;
+$('art').onclick=()=>{answer=true;render()};$('blank').onclick=()=>{answer=false;render()};
+$('sample').onclick=sample;$('clear').onclick=()=>{dispose();render()};
+$('pick').onclick=()=>$('files').click();$('print').onclick=()=>window.print();
+$('files').onchange=async e=>{
+  const files=Array.from(e.target.files);e.target.value='';
+  if(!files.length)return;
+  if(files.length>maxFiles){$('msg').textContent='Choose at most five pictures. Your set is unchanged.';return}
+  const ticket=++epoch,errors=[],items=[];
+  for(const file of files){
+    try{
+      if(file.size>8000000||file.size<33)throw Error();
+      const h=new DataView(await file.slice(0,24).arrayBuffer());
+      if(h.getUint32(0)!==0x89504e47||h.getUint32(4)!==0x0d0a1a0a||h.getUint32(12)!==0x49484452||h.getUint32(16)*h.getUint32(20)>8000000)throw Error();
+      const bitmap=await createImageBitmap(file);
+      if(ticket!==epoch){bitmap.close();break}
+      items.push(item(file.name,bitmap));
+    }catch{errors.push(file.name)}
+  }
+  if(ticket!==epoch){items.forEach(t=>t.src.close());return}
+  if(items.length){dispose();batch=items;render()}
+  $('msg').textContent=errors.length?'Skipped invalid or oversized PNGs: '+errors.join(', '):'';
+};
+sample();
+</script></body></html>
