@@ -1,0 +1,124 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';form-action 'none';base-uri 'none'">
+<link rel="canonical" href="https://minty-modesty.github.io/vendor-visits/">
+<meta name="description" content="Review home watch visits for split invoices, repeated charges, missing proof and job totals above the approved amount. Run locally without uploading a file.">
+<title>Home watch invoice checker | Vendor visits</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f38;background:#f5f4ef;font:16px/1.5 system-ui}main{max-width:1130px;margin:auto;padding:34px 22px}h1{font:500 clamp(32px,5vw,54px)/1.12 Georgia;margin:24px 0 10px;letter-spacing:-.025em}h2{font-size:19px}nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #adbab8;padding:0 0 14px}label{font-weight:600;font-size:14px;display:block;padding:4px 0}section{margin-top:24px;display:grid;grid-template-columns:36% minmax(0,1fr);gap:24px}article{min-width:0}textarea{display:block;resize:vertical;width:100%;height:140px;border:1px solid #99b1b5;border-radius:5px;padding:12px;background:#fff;font:13px/1.5 monospace}button,::file-selector-button{font:inherit;cursor:pointer;border:1px solid #b1beba;background:#fff;border-radius:5px;padding:8px 11px;color:#153e41}button:disabled{opacity:.48;cursor:default}button:hover:enabled{border-color:#17483d}button[aria-pressed=true],#review{background:#17483d;color:white}input{max-width:100%;margin-bottom:10px;font-size:13px}p{max-width:78ch;margin:8px 0 15px}small{color:#445a61}table{border-collapse:collapse;width:100%;background:white;table-layout:fixed}td,th{text-align:left;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid #d0dcd9;padding:11px 9px;font-size:14px;white-space:pre-line}td:first-child,th:first-child{width:21%}td:nth-child(2),th:nth-child(2){width:32%}th{background:#e0eae7;font-size:13px}tr.warn td:last-child{color:#943c10;background:#fff3de}#count{padding:13px;background:#163f42;color:white;font-size:19px;letter-spacing:-.02em}#action{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.eyebrow{font-weight:700;font-size:12px;color:#146453;letter-spacing:.1em;display:block;margin-bottom:14px}#info{font-size:14px}a{color:#12584a}@media(max-width:760px){section{display:block}main{padding:20px 12px}article{margin:16px 0}th,td{font-size:13px;padding:6px}nav button{font-size:14px}}@media print{body{background:white}main{padding:0}section{display:block}nav,aside,button,#hint{display:none}#count{color:black;background:white}td{font-size:11pt}tr{break-inside:avoid}}
+</style><main>
+<span class="eyebrow">FIELD CHECKS &nbsp; / &nbsp; PRIVATE WORKSPACE &nbsp; / &nbsp; PILOT</span>
+<p><a href="../visit-trial/">Compare this checker with your spreadsheet on two practice batches</a></p>
+<h1></h1><p id="hint"></p>
+<section><aside><label for="file">Open a local UTF-8 CSV</label><input id="file" type="file" accept=".txt,.csv,text/csv">
+<label for="data">Or paste a table with the sample headers</label>
+<textarea id="data" spellcheck="false" autocomplete="off"></textarea>
+<div id="action"><button id="review">Run check</button><button id="example">Load sample</button><button id="clear">Clear</button></div>
+<p id="info"></p>
+<small>Runs on this device. No uploads or browser storage. Use anonymous references. Refresh clears inputs. Enter coded references only. Use a current browser on a private device.</small></aside>
+<article><p id="count" role="status"></p><table><thead><tr></tr></thead><tbody></tbody></table>
+<p id="limit"></p><button id="save" disabled>Download review CSV</button> <button id="print" disabled>Print review</button></article></section>
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s), txt=$('#data'), file=$('#file')
+const mode=['Which visits need a second look?', 'Before sending an owner statement, reconcile all visits against one approved job limit. The example uses fictional second-home visits.', 'id,job,visit,vendor,invoice,amount,cap,proof', 'One row per charge. Use unique job codes across homes. Repeat the same whole-job cap on every row, even across vendors. Mark closeout proof yes or no. Use one currency, decimal point and no thousands separator.', 'Check the original approvals and records. Split invoices or repeated visits can be legitimate. Totals include all rows, including suspected repeats. This tool cannot authorize payment.', ['Line / job','Vendor / visit / invoice','Check before billing']]
+const sample="id,job,visit,vendor,invoice,amount,cap,proof\nR01,J01,V01,A,101,85,150,yes\nR02,J01,V02,A,102,65,150,yes\nR03,J02,V03,A,103,85,150,yes\nR04,J02,V04,B,104,85,150,yes\nR05,J03,V05,B,105,125,250,yes\nR06,J03,V05,B,107,125,250,yes\nR07,J04,V06,B,109,85,125,no\nR08,J05,V07,A,110,85,,yes\nR09,J06,V08,A,111,65,85,yes\nR10,J07,V09,B,111,65,85,yes\n"
+let result=[],generation=0
+function read(s){
+ if(s.length>1000000)throw Error('Use a smaller file (1 MB maximum).')
+ if(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(s))throw Error('Binary or unsupported text.')
+ s=s.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
+ const delim=s.split('\n')[0].includes('\t')?'\t':','
+ let quoted=false,closed=false,field='',row=[],list=[]
+ for(let i=0;i<=s.length;i++){
+ const c=i<s.length?s[i]:'\n'
+ if(quoted){if(c==='"'){if(s[i+1]==='"'){field+='"';i++}else{quoted=false;closed=true}}else field+=c;continue}
+ if(c===delim||c==='\n'){
+ row.push(field);field='';closed=false
+ if(row.length>80)throw Error('Too many columns.')
+ if(c==='\n'){if(row.length>1||row[0])list.push(row);row=[]}
+ if(list.length>2001)throw Error('At most 2,000 data rows.')
+ }else if(closed||c==='"'&&field)throw Error('Check CSV quotes.')
+ else if(c==='"')quoted=true
+ else field+=c
+ }
+ if(quoted||list.length<2)throw Error('Check quotes, header and data rows.')
+ const h=list.shift().map(x=>x.trim())
+ if(h.includes('')||new Set(h).size!==h.length)throw Error('Check blank or repeated headers.')
+ for(const n of mode[2].split(','))if(!h.includes(n))throw Error('Missing header: '+n)
+ return list.map((l,i)=>{if(l.length!==h.length)throw Error('Wrong column count at record '+(i+1));return Object.fromEntries(h.map((n,j)=>[n,l[j]]))})
+}
+function evaluate(rows){
+ const seen=new Set()
+ for(const {id} of rows){
+  if(!/^[A-Za-z0-9_.-]{1,48}$/.test(id)||seen.has(id))throw Error('Use unique anonymous line IDs.')
+  seen.add(id)
+ }
+ const jobs=new Map(),visits=new Map(),invoices=new Map()
+ const cents=(s,id)=>{
+  if(!/^\d{1,9}(?:\.\d{1,2})?$/.test(s))throw Error('Check amount or cap at '+id)
+  const [a,b='']=s.split('.')
+  return Number(a)*100+Number(b.padEnd(2,'0'))
+ }
+ const money=n=>(n/100).toFixed(2)
+ const count=(map,key)=>map.set(key,1+(map.get(key)||0))
+ for(const r of rows){
+  for(const k of ['job','visit','vendor','invoice']){
+   if(!/^[A-Za-z0-9_.-]{1,48}$/.test(r[k]))throw Error('Use anonymous codes for '+k+' at '+r.id)
+  }
+  if(!['yes','no'].includes(r.proof))throw Error('Use yes or no for proof at '+r.id)
+  const j=jobs.get(r.job)||{sum:0,caps:new Set(),missing:false}
+  j.sum+=cents(r.amount,r.id)
+  if(!r.cap)j.missing=true
+  else j.caps.add(cents(r.cap,r.id))
+  jobs.set(r.job,j)
+  r.visitKey=JSON.stringify([r.job,r.vendor,r.visit])
+  r.billKey=JSON.stringify([r.vendor,r.invoice])
+  count(visits,r.visitKey);count(invoices,r.billKey)
+ }
+ return rows.map(r=>{
+  const j=jobs.get(r.job),a=[]
+  if(j.missing)a.push('Verify missing approval limit')
+  if(j.caps.size>1)a.push('Conflicting limits')
+  if(!j.missing&&j.caps.size===1){
+   const cap=[...j.caps][0]
+   if(j.sum>cap)a.push('Job exceeds limit by '+money(j.sum-cap))
+  }
+  if(visits.get(r.visitKey)>1)a.push('Same vendor and visit')
+  if(invoices.get(r.billKey)>1)a.push('Repeated vendor invoice')
+  if(r.proof==='no')a.push('Request closeout proof')
+  return [r.id+' / '+r.job,r.vendor+' / '+r.visit+' / '+r.invoice+'\nLine '+money(cents(r.amount,r.id)),
+   [...a,'Job total '+money(j.sum)].join('\n'),a.length>0]
+ })
+}
+function invalidate(msg='Run the check to refresh results.'){
+ result=[];$('#save').disabled=$('#print').disabled=true;$('tbody').replaceChildren();$('#count').textContent=msg
+}
+function cell(tag,s){let q=document.createElement(tag);q.textContent=s;return q}
+function run(){
+ invalidate()
+ try{
+ result=evaluate(read(txt.value))
+ for(const r of result){const tr=document.createElement('tr');tr.className=r[3]?'warn':'';tr.append(...r.slice(0,3).map(s=>cell('td',s)));$('tbody').append(tr)}
+ $('#count').textContent=result.filter(r=>r[3]).length+' flagged / '+result.length+' references'+(txt.value===sample?' · Sample':'')
+ $('#save').disabled=$('#print').disabled=false
+ }catch(e){invalidate(e.message)}
+}
+const m=mode
+for(const [j,k] of [[0,'h1'],[1,'#hint'],[3,'#info'],[4,'#limit']])$(k).textContent=m[j]
+$('thead tr').replaceChildren(...m[5].map(s=>cell('th',s)))
+$('#review').onclick=run;txt.oninput=()=>{generation++;invalidate()}
+$('#example').onclick=()=>{generation++;file.value='';txt.value=sample;run()}
+$('#clear').onclick=()=>{generation++;txt.value='';file.value='';invalidate('Cleared. Paste a table or load the sample.')}
+file.onchange=async()=>{const f=file.files[0];if(!f)return;const g=++generation;txt.value='';invalidate('Reading…')
+ try{if(f.size>1000000)throw Error('Use a file below 1 MB.')
+ const s=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(g!==generation)return;txt.value=s;run()}catch(e){if(g===generation)invalidate(e.message)}}
+$('#print').onclick=()=>print()
+function csv(rows){return rows.map(r=>r.map(v=>'"'+(/^[\s\uFEFF]*[=+@-]|^[\r\n\t]/.test(v)?"'":"")+v.replaceAll('"','""')+'"').join(',')).join('\r\n')}
+$('#save').onclick=()=>{
+ if(!result.length)return
+ const blob=new Blob(['\uFEFF'+csv([[...mode[5],'Flagged'],...result.map(r=>[...r.slice(0,3),r[3]?'yes':'no'])])],{type:'text/csv'})
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visits'+'-review.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+txt.value=sample;run()
+</script></html>

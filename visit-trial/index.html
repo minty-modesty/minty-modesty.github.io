@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<link rel="canonical" href="https://minty-modesty.github.io/visit-trial/">
+<meta name="description" content="Try two fictional home watch statements and compare your usual invoice review with an offline CSV checker. Evaluate time, missed charges and false alarms.">
+<title>Owner statement review · Timed comparison</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f4ef;color:#163e3d;margin:0;font:16px/1.55 system-ui}main{max-width:960px;margin:auto;padding:28px 18px}h1{font:clamp(32px,5vw,50px)/1.03 Georgia;margin:20px 0}h2{font-size:21px}small{font-weight:bold;letter-spacing:.10em;color:#326962}
+article{padding:20px;background:white;border:1px solid #becbc5;border-radius:10px;margin:18px 0}button,select,input{font:inherit;max-width:100%;padding:9px;border-radius:5px;border:1px solid #54847b}button{background:#174944;color:white;border:0;padding:10px 15px;cursor:pointer}button:disabled{opacity:.45}button+button{margin:6px 3px}label{display:block;margin:12px 0 5px}input{width:100%}p{max-width:75ch}code{color:#7c4a14}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{padding:6px;border-bottom:1px solid #dfe6e2}th{color:#386b60}#scroll{overflow:auto}#status{color:#8c3508}output{font-weight:600;display:block}a{color:#175546}
+</style><main><small>FIELD CHECKS　/　HOME WATCH　/　OFFLINE TRIAL</small>
+<h1>Before the owner sees the bill</h1>
+<p>Review two fictional statement batches. Use your normal spreadsheet process for one, and <strong>Vendor visits</strong> for the other. Check all charges for each job, even if several vendors were involved. The clock includes file preparation, review and recording your decision.</p>
+<article id="intro">
+<h2>Set up once</h2>
+<p>Open your spreadsheet app and <a href="../vendor-visits/" target="_blank" rel="noopener">Vendor visits</a> in a separate tab. Try its built-in example until you understand the columns. Use only the fictional CSVs provided here.</p>
+<label for="order">Trial sequence · use the assigned one or leave the random choice</label>
+<select id="order"><option>A · Spreadsheet first</option><option>B · Tool first</option><option>C · Spreadsheet first</option><option>D · Tool first</option></select>
+<p>Flag every line of a job over its whole-job limit or missing an approval limit. Flag both sides of a repeated vendor invoice or the same vendor visiting the same job under the same visit code twice. Flag each line without proof. A flag means investigate, never automatically reject a charge.</p>
+<button id="start">Start batch 1</button>
+</article>
+<article hidden id="work">
+<small id="step"></small><h2 id="title"></h2>
+<p id="how"></p><button id="get">Download batch CSV</button>
+<div id="scroll"><table id="list"></table></div>
+<label for="answer">Enter all flagged line IDs separated by spaces or commas</label><input id="answer" autocomplete="off" placeholder="Example: R31, R46">
+<p id="status" role="alert"></p><button id="finish">Finish this batch</button></article>
+<article hidden id="wait"><p>Results stay hidden until both batches are complete. Close the first batch and get ready for the second method.</p><button id="next">Start batch 2</button></article>
+<article hidden id="result"><h2>Paired results</h2><output id="score"></output><p id="detail"></p>
+<label for="intent">Would your office buy the offline checker for $49 once?</label>
+<select id="intent"><option>Not answered</option><option>Yes, request an offer</option><option>Only after testing my own format</option><option>No, my spreadsheet is sufficient</option><option>No, for another reason</option></select>
+<p>This is a price test. Nothing is charged. Exporting does not place an order. If you joined a study, return the anonymous results privately to your coordinator. Do not post financial or property information online.</p><button id="save">Save anonymous results</button></article>
+<p>No uploads, tracking or saved browser data. Reloading clears both rounds. If interrupted, record the trial as incomplete. Do not restart to improve your score.</p></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const header='id,job,visit,vendor,invoice,amount,cap,proof'
+const rows=[
+['12,J2,V1,S,101,85,150,yes','15,J1,V2,T,201,125,250,yes','19,J3,V3,U,301,85,150,yes','11,J4,V4,T,202,65,85,yes','18,J5,V5,S,301,60,100,no','17,J6,V6,U,303,85,,yes','13,J2,V7,T,203,65,150,yes','20,J3,V8,S,104,85,150,yes','16,J1,V2,T,206,125,250,yes','14,J7,V9,U,304,55,65,yes','22,J8,V10,S,107,30,70,yes','21,J8,V11,S,108,35,70,yes'],
+['49,K5,V5,C,201,50,70,yes','43,K2,V1,A,101,85,140,yes','44,K6,V2,B,202,125,,yes','42,K3,V3,B,103,95,190,yes','51,K8,V4,C,104,35,65,yes','48,K4,V9,A,202,35,60,yes','46,K1,V6,B,106,95,150,yes','50,K7,V8,C,108,65,80,no','45,K3,V3,B,110,95,190,yes','41,K8,V10,C,111,30,65,yes','52,K1,V11,A,112,70,150,yes','47,K2,V12,A,114,55,140,yes']
+].map(batch=>batch.map(x=>'R'+x))
+const keys=[['R19','R18','R17','R20','R15','R16'],['R44','R42','R46','R50','R45','R52']]
+const results=[]
+let seq,idx,mode,t0,summary
+$('order').selectedIndex=crypto.getRandomValues(new Uint8Array(1))[0]%4
+function download(name,body,type){
+ const u=URL.createObjectURL(new Blob([body],{type})),a=document.createElement('a')
+ a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)
+}
+function go(){
+ seq=$('order').selectedIndex
+ idx=(Math.floor(seq/2)+results.length)%2
+ mode=(seq+results.length)%2?'Tool':'Spreadsheet'
+ $('intro').hidden=$('wait').hidden=true;$('work').hidden=false
+ $('step').textContent='BATCH '+(results.length+1)+' OF 2'
+ $('title').textContent=mode==='Tool'?'Use Vendor visits':'Use your regular spreadsheet'
+ $('how').textContent=mode==='Tool'?'Download and open this CSV in the Vendor visits tab. Return here to report your decisions.':'Download this CSV and review it as you normally would. Keep your formulas and shortcuts. Return to this page to report.'
+ $('list').innerHTML=[header,...rows[idx]].map((line,i)=>'<tr>'+line.split(',').map(x=>i?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')
+ $('answer').value=$('status').textContent='';$('get').disabled=false;$('finish').disabled=true
+ t0=performance.now()
+}
+$('start').onclick=$('next').onclick=go
+$('get').onclick=()=>{download('Statement-'+(idx+1)+'.csv',[header,...rows[idx]].join('\r\n'),'text/csv');$('finish').disabled=false}
+$('finish').onclick=()=>{
+ const text=$('answer').value.trim().toUpperCase()
+ const answer=new Set(text?text.split(/[\s,]+/):[])
+ if([...answer].some(x=>!rows[idx].some(line=>line.startsWith(x+',')))){$('status').textContent='Please check the line IDs.';return}
+ results.push({mode,batch:idx+1,ms:Math.max(1,Math.round(performance.now()-t0)),missed:keys[idx].filter(x=>!answer.has(x)).length,extra:[...answer].filter(x=>!keys[idx].includes(x)).length})
+ $('work').hidden=true
+ if(results.length===1){$('wait').hidden=false;return}
+ const a=results.find(x=>x.mode==='Spreadsheet'),b=results.find(x=>x.mode==='Tool')
+ const saving=1-b.ms/a.ms
+ summary={version:1,sequence:seq,results,saving,meetsTarget:b.ms*10<=a.ms*7&&b.missed<=a.missed&&b.extra<=a.extra}
+ $('score').textContent=(saving<0?'Slower by ':'Faster by ')+Math.abs(saving*100).toFixed(1)+'% · '+(summary.meetsTarget?'Target met for this pair':'Target not met for this pair')
+ $('detail').textContent=results.map(x=>x.mode+' '+(x.ms/1000).toFixed(1)+'s, '+x.missed+' missed, '+x.extra+' extra.').join(' ')
+ $('result').hidden=false
+}
+$('save').onclick=()=>download('Visit-review.json',JSON.stringify({...summary,intent:$('intent').value},null,2),'application/json')
+</script></html>
