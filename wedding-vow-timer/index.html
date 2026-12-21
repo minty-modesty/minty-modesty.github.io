@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding ceremony time calculator for personal vows</title>
+<link rel="canonical" href="https://minty-modesty.github.io/wedding-vow-timer/">
+<meta name="description" content="Fit two readings and microphone changes into a 15-minute wedding. Print a one-mic rehearsal card for your first ceremony.">
+<style>
+*{box-sizing:border-box}
+body{background:#fcf8ef;color:#203b35;margin:auto;max-width:760px;padding:4% 5%;font:17px/1.5 system-ui}
+header,small{color:#795035;font-size:14px}
+header{letter-spacing:.13em;font-weight:bold}
+h1,h2{font:normal clamp(32px,6vw,52px)/1.1 Georgia,serif;margin:.4em 0}
+h2{font-size:27px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+label{font-size:15px}
+input{width:100%;padding:10px;background:#fffefa;color:inherit;font:inherit;font-size:18px;border:1px solid #8c998d;border-radius:5px;display:block;margin-top:6px}
+output{grid-column:1/-1;display:block;padding:18px;background:#184f45;color:white;border-radius:6px}
+strong{display:block;font:26px Georgia,serif;margin-bottom:6px}
+section{border-top:1px solid #cdbca7;padding:12px 0}
+a{color:#175c51;text-underline-offset:4px;font-weight:bold}
+@media(max-width:490px){body{padding:24px 6%}form{grid-template-columns:1fr}}
+</style>
+<header>FIRST WEDDING &nbsp; / &nbsp; SECULAR CEREMONY</header>
+<h1>Will our vows fit?</h1>
+<p>Ask the couple when the clock starts and stops. Here we count from the welcome through the introduction of the newlyweds. Leave the walks down the aisle outside that window.</p>
+<form onsubmit="return false">
+<label>Ceremony limit (minutes)<input type="number" min="0.5" step="0.5" max="120" value="15" required></label>
+<label>Partner A’s vows (seconds)<input type="number" min="0" max="7200" value="90" required></label>
+<label>Partner B’s vows (seconds)<input type="number" min="0" max="7200" value="90" required></label>
+<label>Mic handoffs &amp; pauses (seconds)<input type="number" min="0" max="7200" value="30" required></label>
+<output aria-live="polite"></output>
+<small style="grid-column:1/-1">All calculations stay in this tab. Start with these example times or ask each partner to time a private read. Enter only the seconds. Use zero for a skipped reading.</small>
+</form>
+<section>
+<h2>One mic, two speakers, two rings</h2><p>Try the handoff before the rehearsal. If the second speaker finishes with a microphone in one hand and a page in the other, who takes the page before the ring arrives?</p><p><a href="handoff.pdf">Print the three-minute rehearsal card (one-page PDF)</a></p></section><section><h2>Where do I start?</h2>
+<p>Try this opening aloud. “Welcome, everyone. I asked each of them when this began. They agree on the place. They have very different memories of who spoke first.”</p>
+<p>Use that line only if it’s true. Ask for one detail they both want shared, then tell each version in a sentence. If you already have words you like, a printed outline and a stopwatch may be all you need.</p>
+</section>
+<section>
+<h2>Want the words between the big moments?</h2>
+<p>In <em>The Modern Wedding Officiant’s Script Book</em>, Script 2, “The Story of Us,” gives you a secular ceremony to read aloud. In the 190-page paperback, start on p. 47, add your memory on p. 49, pass the mic for personal vows before asking for rings on p. 50, and find the pronouncement on p. 52.</p>
+<p>For a shorter ceremony, Script 1 takes you straight from “I do” to the rings on p. 44. Choose it if the couple wants to skip separate personal vows. Time the whole rehearsal before you promise a finish time.</p>
+<a href="https://www.amazon.com/dp/B0HLR6J2SX" rel="noreferrer">View our paperback on Amazon</a>
+</section><section><a lang="es" href="/ceremonia-bilingue/">¿Habrá dos idiomas? Calcula el tiempo con dos lectores.</a></section>
+<script>
+const form=document.querySelector('form'), result=form.querySelector('output');
+function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function show(){
+ const fields=[...form.querySelectorAll('input')];
+ if(fields.some(f=>!f.validity.valid)){
+ result.textContent='Use 0.5–120 minutes in half-minute steps and 0–7200 whole seconds per entry.';return}
+ const [limit,a,b,pause]=fields.map(f=>f.valueAsNumber);
+ const vows=a+b+pause, left=limit*60-vows;
+ const delta=left-720;
+ result.innerHTML=left<=0?'<strong>No time left for the ceremony around the vows.</strong>Ask for a longer slot or discuss sharing the vows privately.':
+ '<strong>'+clock(left)+' for the rest of the ceremony</strong>Vows and pauses use '+clock(vows)+'. '+(delta<0?'Trim '+clock(-delta)+' from the rest or extend the slot. '+(delta > -300?'Try reducing the five-minute story to '+clock(300+delta)+'.':'The cut is at least as long as the entire five-minute story. Consider a shorter script.'):delta===0?'That fits exactly. Leave a little breathing room.':'You have '+clock(delta)+' to spare.')+
+ '<p style="margin-bottom:0">Script 2 budgets 15 minutes, including 3 for vows. This estimate replaces those 3 minutes with yours and keeps 12 for everything else. Times are minutes:seconds.</p>';
+}
+form.addEventListener('input',show);show();
+</script>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo calcular la duración de una boda bilingüe</title>
+<link rel="canonical" href="https://minty-modesty.github.io/ceremonia-bilingue/">
+<meta name="description" content="Ensaya una ceremonia en español e inglés con dos lectores. Calcula las pausas, el cambio de micrófono y cuánto tiempo queda.">
+<style>
+*{box-sizing:border-box}
+body{background:#fcf8ef;color:#203b35;margin:auto;max-width:760px;padding:4% 5%;font:17px/1.5 system-ui}
+header,small{color:#795035;font-size:14px}
+header{letter-spacing:.13em;font-weight:bold}
+h1,h2{font:normal clamp(32px,6vw,52px)/1.1 Georgia,serif;margin:.4em 0}
+h2{font-size:27px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}
+label{font-size:15px}
+input{width:100%;padding:10px;background:#fffefa;color:inherit;font:inherit;font-size:18px;border:1px solid #8c998d;border-radius:5px;display:block;margin-top:6px}
+output{grid-column:1/-1;display:block;padding:18px;background:#184f45;color:white;border-radius:6px}
+strong{display:block;font:26px Georgia,serif;margin-bottom:6px}
+section{border-top:1px solid #cdbca7;padding:12px 0}
+a{color:#175c51;text-underline-offset:4px;font-weight:bold}
+@media(max-width:490px){body{padding:24px 6%}form{grid-template-columns:1fr}}
+</style>
+<header>ESPAÑOL E INGLÉS &nbsp; / &nbsp; DOS LECTORES</header>
+<h1>¿Nos dará tiempo a decirlo en los dos idiomas?</h1>
+<p>Ensayen desde la bienvenida hasta la presentación de la pareja. Midan por separado lo que se dirá en cada idioma, incluidos los votos. Añadan el tiempo que tardan en pasarse el micrófono. Dejen la entrada y la salida fuera del cálculo.</p>
+<form onsubmit="return false">
+<label>Tiempo disponible (minutos)<input type="number" min="0.5" step="0.5" max="120" value="15" required></label>
+<label>Lectura en español (segundos)<input type="number" min="0" max="7200" value="390" required></label>
+<label>Lectura en inglés (segundos)<input type="number" min="0" max="7200" value="420" required></label>
+<label>Pausas y cambios de voz (segundos)<input type="number" min="0" max="7200" value="60" required></label>
+<output aria-live="polite"></output><small style="grid-column:1/-1">Los tiempos son ejemplos. El cálculo se hace en esta pestaña.</small></form>
+<section><h2>Prueben un cambio de voz</h2>
+<p>Marquen la última palabra antes de cada cambio. Al oírla, la segunda persona espera a tener el micrófono antes de empezar. Pidan a alguien al fondo que repita las primeras palabras que oyó. Si se perdieron, hagan una pausa más larga y vuelvan a medir.</p></section>
+<section><h2>¿Qué guion ensayamos?</h2>
+<p>Si quieren dar las gracias a ambas familias e incluir una bendición de los padres, prueben el guion 19, <i>Dos familias, una casa</i>. Para una celebración íntima donde la cena sea el centro, el 20, <i>La misma mesa</i>, usa un plato de cada familia para contar su historia. Los dos están en español e inglés. La duración depende de su lectura.</p>
+<p><a href="https://payhip.com/b/hd1nv" rel="noreferrer">Descargar los 22 guiones editables gratis en Payhip</a> (requiere correo electrónico).</p>
+<p>Para llevar al ensayo los guiones, los votos y las tarjetas de emergencia en un solo volumen, consulta nuestro libro <i>Guiones para Oficiantes de Boda</i>.</p>
+<p><a href="https://www.amazon.com/dp/B0HLRNSC3K" rel="noreferrer">Ver el libro de tapa dura en Amazon</a></p></section>
+<section><a lang="en" href="/wedding-vow-timer/">Planning vows in English? Try the one-mic rehearsal card.</a></section>
+<script>
+const form=document.querySelector('form'), result=form.querySelector('output');
+function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function show(){
+ const fields=[...form.querySelectorAll('input')];
+
+ if(fields.some(f=>!f.validity.valid)){result.textContent='Usa medios minutos o minutos enteros de 0,5 a 120 y segundos enteros de 0 a 7200.';return}
+ const [limit,a,b,pause]=fields.map(f=>f.valueAsNumber);
+ const total=a+b+pause, left=limit*60-total;
+ result.innerHTML='<strong>'+clock(total)+' en total</strong>'+(left===0?'Justo a tiempo. Dejen un margen para imprevistos.':left>0?'Quedan '+clock(left)+'. Reserven tiempo para imprevistos.':'Faltan '+clock(-left)+'. Acorten una anécdota o amplíen el tiempo disponible.')+' (minutos y segundos)';
+}
+form.addEventListener('input',show);show();
+</script>
