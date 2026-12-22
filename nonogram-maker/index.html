@@ -21,6 +21,7 @@ button:hover,button[aria-pressed=true]{background:#e2f3ec;border-color:#08725f}b
 @media(max-width:760px){.layout{display:flex;flex-direction:column;gap:12px}article,aside{padding:14px}h1{margin-top:22px}header{padding:15px 0}#queue{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.thumb{width:28px}#queue button{gap:7px;padding:6px}#print{margin-top:6px}}
 @page{margin:15mm}
 @media print{body{background:white;color:#111}main{display:none}#paper{display:block}.sheet{break-after:page;break-inside:avoid}.sheet:last-child{break-after:auto}.sheet svg{max-width:165mm;margin:10mm auto}.sheet h2{font:26px Georgia,serif}.sheet p{font-size:12pt}.sheet svg text{fill:black}}
+.custom-set{font-size:1rem;line-height:1.55;margin:1.4rem 0;padding:.9rem 1.1rem;border:1px solid currentColor;border-radius:10px;overflow-wrap:anywhere}.custom-set p{margin:.5rem 0}@media print{.custom-set{display:none}}
 </style></head>
 <body><main>
 <header><a class="brand" href="/"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Minty Modesty</a><small>Local processing · No account</small></header>
@@ -46,6 +47,10 @@ button:hover,button[aria-pressed=true]{background:#e2f3ec;border-color:#08725f}b
 <div id="note" role="status"></div>
 </article></div>
 <footer>
+<aside class="custom-set"><strong>Want us to check the shapes and do the layout?</strong>
+<p><a href="/nonogram-maker/club-sample.pdf">See the eight-page sample (PDF)</a>. We turn five simple icons into black-and-white puzzles, check each one for a logical solution and include a numbered answer key. US Letter, digital only.</p>
+<a href="https://www.fiverr.com/be_happier/turn-five-of-your-icons-into-printable-nonogram-puzzles" referrerpolicy="no-referrer">Message us on Fiverr about a $35 set</a>. Send five PNGs you have permission to use there before ordering. Files in this browser stay here.</aside>
+
 <details><summary>What does the check prove?</summary>
 <p>For each row or column, the checker lists every pattern matching its clues and known cells. It marks only cells shared by all remaining patterns and repeats until nothing changes. “Ready” means this process reproduced the whole picture. A stall means this method ran out of deductions. A different method may still solve it. <a href="/nonogram-no-guess-check/">See a worked example.</a></p>
 <p>The grid is a simplified version of your image. Inspect it before printing. Matching grids are printed once. Only use artwork you have permission to use. No pictures leave your browser. Closing or reloading clears your edits.</p></details>
