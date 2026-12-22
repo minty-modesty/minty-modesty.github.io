@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3rem 1.1rem;width:min(100%,47rem);color:#183932;background:#f8f6ef;font:17px/1.52 system-ui,sans-serif}h1{font:700 clamp(2.25rem,7vw,3.4rem)/1.08 Georgia,serif;letter-spacing:-.03em;margin:1.25rem 0}a{color:#096456;text-underline-offset:3px}label,small{display:block;font-size:.89em}section{border-top:1px solid #97aaa0;padding-top:1rem;margin:1.6rem 0}form{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}input,textarea{display:block;border:1px solid #9aa99f;width:100%;font:inherit;color:inherit;border-radius:5px;padding:.65rem;margin-top:.3rem}output{white-space:pre-line;display:block;padding:1rem;background:#dcece3;margin-top:1rem;border-left:4px solid #24604e;font-weight:600;overflow-wrap:anywhere}button{border:0;background:#145345;color:white;border-radius:6px;padding:.65em .9em;font:inherit;cursor:pointer}pre{font:bold clamp(14px,4.3vw,25px)/1.46 monospace;letter-spacing:.08em;font-variant-ligatures:none}
+@media print{body{color:black;background:white;padding:0}nav,footer,button,.hide{display:none}output{border:0;padding-left:0}pre{font-size:22pt}}
+</style><title>Kids menu word search maker | Minty Modesty</title><link rel="canonical" href="https://minty-modesty.github.io/kids-menu-word-search/"><meta name="description" content="Make a free printable word search for restaurant tables. Enter six short food words and print a puzzle for your guests."></head>
+<body><nav><a href="/">Minty Modesty · Free tools</a></nav>
+<main><h1>Kids menu word search maker</h1><p>Make a free printable word search for restaurant tables. Enter six short food words and print a puzzle for your guests.</p><form class="hide"><label>Six different words, 3 to 7 letters each<input maxlength="70" value="PEAR, BUN, MILK, APPLE, BEAN, TOAST"></label></form>
+<output aria-live="polite"></output><pre aria-label="Word grid"></pre><button id="print">Print puzzle</button> <button id="key">Show key</button>
+<p>Find the words across or down. Circle each one, then draw your favorite food in the space below.</p><small class="hide">Everything runs in your browser. Nothing you enter is sent to us.</small></main>
+<footer><section><a href="example.pdf">See a two-page PDF example</a><p>Need one branded sheet with your dishes, prices, word search and a maze? <a href="https://payhip.com/b/G7vtd">View the custom service at Mood Rising · $45</a>. Check fit with the shop before ordering. Your entries are not carried over.</p></section><small>AI-assisted tools and examples. All sample details are fictional.</small></footer>
+<script>
+const result=document.querySelector('output');
+function refresh(){
+let grid=document.querySelector('pre'),btn=document.getElementById('key'),print=document.getElementById('print')
+let words=document.querySelector('input').value.toUpperCase().split(/[,\s]+/).filter(Boolean)
+grid.textContent='';btn.textContent='Show key';print.disabled=btn.disabled=true
+if(words.length!==6||new Set(words).size!==6||words.some(w=>!/^[A-Z]{3,7}$/.test(w))){result.textContent='Use six distinct words of 3 to 7 letters.';return}
+let seed=17;const draw=n=>{seed=seed*16807%2147483647;return seed%n}
+let g,ink
+for(let tries=0;tries<350;tries++){
+ g=Array(100).fill('');ink=new Set();let placed=0
+ const place=(start,step,w)=>[...w].map((_,j)=>start+j*step)
+ for(const w of words){
+  for(let t=0;t<90;t++){
+   let dx=draw(2)?10:1,st=dx===1?draw(10)*10+draw(11-w.length):draw(11-w.length)*10+draw(10)
+   let ix=place(st,dx,w)
+   if(ix.every((a,i)=>!g[a]||g[a]===w[i])){ix.forEach((a,i)=>{g[a]=w[i];ink.add(a)});placed++;break}
+  }
+ }
+ g=g.map(c=>c||String.fromCharCode(65+draw(26)))
+ if(placed===6&&words.every(w=>g.reduce((n,_,i)=>n+[1,10].filter(dx=>(dx===1?i%10:Math.floor(i/10))<=10-w.length&&place(i,dx,w).map(j=>g[j]).join('')===w).length,0)===1))break
+ g=null
+}
+if(!g){result.textContent='Try changing one word. We could not make a clean grid.';return}
+result.textContent=words.join(' · ')
+let show=false
+function render(){grid.textContent=g.map((c,i)=>(show&&!ink.has(i)?'·':c)+(i%10===9?'\n':' ')).join('');btn.textContent=show?'Hide key':'Show key'}
+btn.onclick=()=>{show=!show;render()};print.onclick=()=>window.print();print.disabled=btn.disabled=false;render()
+}
+document.querySelector('form').addEventListener('submit',e=>e.preventDefault())
+document.querySelector('form').addEventListener('input',refresh)
+refresh()
+</script></body></html>

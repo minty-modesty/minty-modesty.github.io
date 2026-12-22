@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3rem 1.1rem;width:min(100%,47rem);color:#183932;background:#f8f6ef;font:17px/1.52 system-ui,sans-serif}h1{font:700 clamp(2.25rem,7vw,3.4rem)/1.08 Georgia,serif;letter-spacing:-.03em;margin:1.25rem 0}a{color:#096456;text-underline-offset:3px}label,small{display:block;font-size:.89em}section{border-top:1px solid #97aaa0;padding-top:1rem;margin:1.6rem 0}form{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}input,textarea{display:block;border:1px solid #9aa99f;width:100%;font:inherit;color:inherit;border-radius:5px;padding:.65rem;margin-top:.3rem}output{white-space:pre-line;display:block;padding:1rem;background:#dcece3;margin-top:1rem;border-left:4px solid #24604e;font-weight:600;overflow-wrap:anywhere}button{border:0;background:#145345;color:white;border-radius:6px;padding:.65em .9em;font:inherit;cursor:pointer}pre{font:bold clamp(14px,4.3vw,25px)/1.46 monospace;letter-spacing:.08em;font-variant-ligatures:none}
+@media print{body{color:black;background:white;padding:0}nav,footer,button,.hide{display:none}output{border:0;padding-left:0}pre{font-size:22pt}}
+</style><title>Wedding crossword word checker | Minty Modesty</title><link rel="canonical" href="https://minty-modesty.github.io/wedding-crossword-check/"><meta name="description" content="Find wedding crossword answers with no shared letters before writing the clues. Try your own list of names, places and memories."></head>
+<body><nav><a href="/">Minty Modesty · Free tools</a></nav>
+<main><h1>Wedding crossword word checker</h1><p>Find wedding crossword answers with no shared letters before writing the clues. Try your own list of names, places and memories.</p><form><label>One answer per line, 2 to 20 entries. Use 3 to 12 English letters.<textarea rows="8" maxlength="400" spellcheck="false">JUNE
+THEO
+LONDON
+TENNIS
+MUSIC
+JAZZ
+FLY</textarea></label></form><output aria-live="polite"></output>
+<p>Each word needs a path of shared letters to every other word, sometimes through a third word. Replace an isolated answer, or add a word with letters from both groups. A connected list still needs a valid grid.</p><small class="hide">Everything runs in your browser. Nothing you enter is sent to us.</small></main>
+<footer><section><a href="example.pdf">See a two-page PDF example</a><p>Want us to write ten personal clues and lay out a handout and answer key? <a href="https://payhip.com/b/CJcQG">View the custom service at Mood Rising · $35</a>. Check fit with the shop before ordering. Your entries are not carried over.</p></section><small>AI-assisted tools and examples. All sample details are fictional.</small></footer>
+<script>
+const result=document.querySelector('output');
+function refresh(){
+let a=document.querySelector("textarea").value.split(/\r?\n/).map(x=>x.trim().toUpperCase()).filter(Boolean)
+if(a.length<2||a.length>20||a.some(x=>!/^[A-Z]{3,12}$/.test(x))||new Set(a).size!==a.length){result.textContent='Enter 2 to 20 distinct answers using 3 to 12 letters each.';return}
+const groups=[];const todo=new Set(a)
+while(todo.size){let list=[todo.values().next().value];todo.delete(list[0])
+ for(const x of list)for(const y of todo)if([...x].some(c=>y.includes(c))){list.push(y);todo.delete(y)}
+ groups.push(list.join(', '))}
+result.textContent=groups.length===1?'All '+a.length+' answers can connect by shared letters. Try laying out your grid.':groups.length+' separate groups. Add a bridge word.\n'+groups.join('\n')
+}
+document.querySelector('form').addEventListener('submit',e=>e.preventDefault())
+document.querySelector('form').addEventListener('input',refresh)
+refresh()
+</script></body></html>

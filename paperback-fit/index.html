@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3rem 1.1rem;width:min(100%,47rem);color:#183932;background:#f8f6ef;font:17px/1.52 system-ui,sans-serif}h1{font:700 clamp(2.25rem,7vw,3.4rem)/1.08 Georgia,serif;letter-spacing:-.03em;margin:1.25rem 0}a{color:#096456;text-underline-offset:3px}label,small{display:block;font-size:.89em}section{border-top:1px solid #97aaa0;padding-top:1rem;margin:1.6rem 0}form{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}input,textarea{display:block;border:1px solid #9aa99f;width:100%;font:inherit;color:inherit;border-radius:5px;padding:.65rem;margin-top:.3rem}output{white-space:pre-line;display:block;padding:1rem;background:#dcece3;margin-top:1rem;border-left:4px solid #24604e;font-weight:600;overflow-wrap:anywhere}button{border:0;background:#145345;color:white;border-radius:6px;padding:.65em .9em;font:inherit;cursor:pointer}pre{font:bold clamp(14px,4.3vw,25px)/1.46 monospace;letter-spacing:.08em;font-variant-ligatures:none}
+@media print{body{color:black;background:white;padding:0}nav,footer,button,.hide{display:none}output{border:0;padding-left:0}pre{font-size:22pt}}
+</style><title>Paperback margin and type size calculator | Minty Modesty</title><link rel="canonical" href="https://minty-modesty.github.io/paperback-fit/"><meta name="description" content="Estimate how small your text will get when you fit a finished page inside a new trim size. No file upload."></head>
+<body><nav><a href="/">Minty Modesty · Free tools</a></nav>
+<main><h1>Paperback margin and type size calculator</h1><p>Estimate how small your text will get when you fit a finished page inside a new trim size. No file upload.</p><section><p>Use inches for dimensions and points for type. Enter the size of the source page including any existing blank space, plus your printer’s requested clearances. Example values are illustrative.</p><form><label>Original width<input type="number" required min="0.01" max="100" step="any" value="6"></label><label>Original height<input type="number" required min="0.01" max="100" step="any" value="9"></label><label>New width<input type="number" required min="0.01" max="100" step="any" value="6"></label><label>New height<input type="number" required min="0.01" max="100" step="any" value="9"></label><label>Inside<input type="number" required min="0" max="100" step="any" value="0.5"></label><label>Outside<input type="number" required min="0" max="100" step="any" value="0.375"></label><label>Top<input type="number" required min="0" max="100" step="any" value="0.4"></label><label>Bottom<input type="number" required min="0" max="100" step="any" value="0.4"></label><label>Current type (pt)<input type="number" required min="0.01" max="100" step="any" value="11"></label><label>Minimum type (pt)<input type="number" required min="0.01" max="100" step="any" value="10"></label></form><output aria-live="polite"></output><p>A conservative estimate for no-bleed pages. It shrinks the entire sheet without cropping or enlarging it. Removing excess blank space first might preserve larger type. Check facing pages at actual size before printing.</p></section><small class="hide">Everything runs in your browser. Nothing you enter is sent to us.</small></main>
+<footer><section><a href="example.pdf">See a two-page PDF example</a><p>Need a margin adjustment for a short paperback? <a href="https://payhip.com/b/zcnyS">View the custom service at Mood Rising · $45</a>. Check fit with the shop before ordering. Your entries are not carried over.</p></section><small>AI-assisted tools and examples. All sample details are fictional.</small></footer>
+<script>
+const result=document.querySelector('output');
+function refresh(){
+const nodes=[...document.querySelectorAll("input")];
+const [w,h,x,y,i,o,t,b,f,min]=nodes.map(e=>e.valueAsNumber);
+const scale=Math.min(1,(x-i-o)/w,(y-t-b)/h)
+if(nodes.some(e=>!e.validity.valid)||!(scale>0)){result.textContent='Check all dimensions. Margins must leave room for the page.';return}
+result.textContent=(100*scale).toFixed(1)+'% scale · '+(scale*f).toFixed(2)+' pt type. '+(f*scale<min?'Below your minimum. Consider reflow or a larger trim.':'At or above your target. Check the printed result.')
+}
+document.querySelector('form').addEventListener('submit',e=>e.preventDefault())
+document.querySelector('form').addEventListener('input',refresh)
+refresh()
+</script></body></html>
